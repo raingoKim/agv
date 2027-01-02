@@ -979,32 +979,32 @@ while True:
         shortTitle: "자이로 정밀 회전과 격자(Grid) 좌표 이동",
         title: "2교시: 자이로 Z축 부호 보정 · P 제어 헌팅 완화 및 격자 좌표 주행",
         duration: "2교시 (50분)",
-        goal: "1교시 코드에 자이로 Z축 P 제어 회전(turn_gyro), 0~3 방향 제어(face_direction), 격자 좌표 이동(go_to)과 도착 직전 가감속 정지(remain < 120 → 20 RPM)를 누적 추가하여 (0,0) → (2,0) → (2,1) 경로를 정밀 완주합니다.",
-        mission: "구동 바퀴 축 중심을 (0,0)에 맞춘 뒤, 2단계(기본 45 RPM)와 3단계(가감속 20/45 RPM)를 비교해 회전 후 1칸 이동 오차까지 해결하기",
+        goal: "1교시 코드에 자이로 Z축 P 제어 회전(turn_gyro), 격자 좌표 이동(go_to), 도착 직전 감속(20 RPM), 그리고 자이로 직진 보정(KP_STRAIGHT)을 단계별로 누적 추가하여 (0,0) → (2,0) → (2,1) 경로를 흔들림·휘어짐 없이 정밀 완주합니다.",
+        mission: "구동 바퀴 축 중심을 (0,0)에 맞춘 뒤, ② 기본 → ③ 가감속(20 RPM) → ④ 자이로 직진 보정(KP_STRAIGHT=1.2) 순으로 오차를 해결하기",
         overview: {
           objectives: [
-            "제자리 회전 시 바퀴 슬립(Slip) 때문에 엔코더 대신 내장 자이로 센서(Z축)를 사용하는 이유를 이해한다.",
-            "get_rotation('z')의 부호 방향(반시계 +, 시계 -)을 확인하고 -get_rotation('z')로 우회전 양수 기준을 통일한다.",
+            "제자리 회전 시 바퀴 슬립(Slip) 때문에 엔코더 대신 내장 자이로 센서(Z축)를 사용하는 이유와 부호 반전(-get_rotation)을 이해한다.",
             "비례 제어(KP_TURN=0.5, MIN_SPEED=7)로 90° 헌팅을 해결하고, 구동 바퀴 축 중심을 격자 좌표 기준점으로 정렬한다.",
-            "회전 후 짧은 1칸 이동 시 발생하는 관성 오버슈트를 도착 직전 감속(speed = 20 if remain < 120 else 45)으로 해결한다."
+            "회전 후 짧은 1칸 이동 시 발생하는 관성 오버슈트를 도착 직전 감속(speed = 20 if remain < 120 else 45)으로 해결한다.",
+            "직진 시 좌우 바퀴 편향·휘어짐을 자이로 Z축 차등 보정(drive_speed(left_spd, -right_spd))으로 잡아 완벽한 직선 주행을 완성한다."
           ],
           components: [
-            { name: "3축 자이로 (Z축 Yaw)", role: "로봇 차체의 실제 수평 회전각 측정", tone: "bg-indigo-50 text-indigo-800 border-indigo-200" },
-            { name: "인코더 모터 (EM1·EM2)", role: "바퀴 축 중심 = 회전·좌표 기준점 · 감속 정지", tone: "bg-blue-50 text-blue-800 border-blue-200" },
-            { name: "핵심 API · 함수", role: "reset_rotation · get_rotation · face_direction · go_to", tone: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+            { name: "3축 자이로 (Z축 Yaw)", role: "90° 정밀 회전 + 직진 편향 실시간 보정(KP_STRAIGHT)", tone: "bg-indigo-50 text-indigo-800 border-indigo-200" },
+            { name: "인코더 모터 (EM1·EM2)", role: "바퀴 축 중심 = 기준점 · 감속 정지 · 좌우 차등 속도 보정", tone: "bg-blue-50 text-blue-800 border-blue-200" },
+            { name: "핵심 API · 함수", role: "reset_rotation · get_rotation · drive_speed · go_to", tone: "bg-emerald-50 text-emerald-800 border-emerald-200" },
             { name: "실습 준비물", role: "30cm 간격 4×4 격자 맵 (좌하단 0,0에 바퀴 축 중심 정렬)", tone: "bg-amber-50 text-amber-800 border-amber-200" }
           ],
           timeline: [
-            { time: "0~10분",  phase: "문제 체험 (헌팅)",     detail: "실습 ① 실행 후 90° 근처 좌우 진동(헌팅) 관찰 및 P 제어 이해" },
-            { time: "10~20분", phase: "좌표 기준점 · 방향 설계", detail: "바퀴 축 중심 좌표 기준점 이해 및 (target_dir - heading) % 4 학습" },
-            { time: "20~35분", phase: "기본 격자 주행 (②)",    detail: "1교시 코드에 turn_gyro·go_to 추가 후 45 RPM 주행 및 1칸 초과 이동 관찰" },
-            { time: "35~50분", phase: "가감속 개선 (③) · 검증", detail: "remain < 120 → 20 RPM 감속 적용 후 (2,1) 정위치 도착 검증" }
+            { time: "0~10분",  phase: "문제 체험 (① 헌팅)",     detail: "실습 ① 실행 후 90° 좌우 진동(헌팅) 관찰 및 P 제어 · 바퀴 축 기준점 이해" },
+            { time: "10~22분", phase: "기본 격자 주행 (②)",      detail: "1교시 코드에 turn_gyro·go_to 추가 후 45 RPM 주행 및 1칸 초과 이동 관찰" },
+            { time: "22~34분", phase: "가감속 개선 (③)",         detail: "remain < 120 → 20 RPM 감속 적용으로 정지선 오버슈트 해결" },
+            { time: "34~50분", phase: "자이로 직진 보정 (④)",    detail: "KP_STRAIGHT=1.2 좌우 차등 구동 적용 후 직진 휘어짐 제거 및 (2,1) 최종 검증" }
           ]
         },
         tuningVars: [
-          { name: "CELL_CM", val: "30 cm", desc: "4×4 격자맵 한 칸 간격. 출발·도착 판정은 항상 '구동 바퀴 축의 중심' 기준!" },
-          { name: "KP_TURN", val: "0.5", desc: "비례 제어 계수. 0.8 이상으로 높이면 90°를 지나쳐 좌우 진동(헌팅) 발생" },
-          { name: "SLOW_SPEED", val: "20 RPM (remain < 120°)", desc: "도착 약 6.8cm(120°) 전부터 20 RPM으로 감속해 회전 후 1칸 초과 이동(오버슈트) 방지" }
+          { name: "KP_TURN", val: "0.5", desc: "제자리 회전 비례 제어 계수. 0.8 이상이면 90°를 지나쳐 좌우 진동(헌팅) 발생" },
+          { name: "KP_STRAIGHT", val: "1.2 (떨리면 0.8)", desc: "직진 편향 보정 계수. 틀어진 Z축 각도에 곱해 좌우 바퀴 속도를 차등 보정" },
+          { name: "SLOW_SPEED", val: "20 RPM (remain < 120°)", desc: "도착 약 6.8cm(120°) 전부터 20 RPM 감속 · 출발 기준점은 '구동 바퀴 축 중심'" }
         ],
         codeVariants: [
           {
@@ -1200,10 +1200,10 @@ while True:
     time.sleep(0.02)`
           },
           {
-            label: "③ [가감속 개선 · 권장] 감속 정지(remain < 120) 적용 격자 주행",
-            badge: "누적 권장",
-            badgeColor: "bg-emerald-100 text-emerald-700",
-            summary: "② 코드의 move_cells() 내부 직진 1줄만 'speed = 20 if remain < 120 else 45'로 개선한 권장 완성본입니다. 도착 약 6.8cm 전부터 20 RPM으로 감속해 회전 후 1칸 이동 시 정지선을 지나치는 현상을 해결합니다. (구동 바퀴 축 중심을 (0,0)에 맞춰 실행하세요!)",
+            label: "③ [가감속 개선] 감속 정지(remain < 120) 적용 격자 주행",
+            badge: "가감속 적용",
+            badgeColor: "bg-indigo-100 text-indigo-700",
+            summary: "② 코드의 move_cells() 내부 직진 1줄만 'speed = 20 if remain < 120 else 45'로 개선한 버전입니다. 도착 약 6.8cm 전부터 20 RPM으로 감속해 회전 후 1칸 이동 시 정지선을 지나치는 현상을 해결합니다.",
             code: `# =========================================================
 # [2교시 권장 완성] 자이로 P 제어 + 격자 좌표(go_to) + 도착 직전 감속 정지
 # - ② 기본 격자 코드의 move_cells()에 가감속 2줄만 수정 적용
@@ -1347,6 +1347,164 @@ while True:
         time.sleep(0.4)
 
     time.sleep(0.02)`
+          },
+          {
+            label: "④ [자이로 직진 보정 · 권장] 가감속 + 자이로 직진 보정 완성",
+            badge: "누적 권장",
+            badgeColor: "bg-emerald-100 text-emerald-700",
+            summary: "③ 가감속 코드의 move_cells()에 자이로 Z축 기반 직진 보정(KP_STRAIGHT = 1.2)을 추가한 최종 권장본입니다. 직진 중 한쪽으로 휘어지면 좌우 바퀴 속도를 실시간 차등 제어(drive_speed)해 직선 경로를 유지합니다.",
+            code: `# =========================================================
+# [2교시 권장 완성] 자이로 P 제어 + 격자 좌표(go_to) + 도착 직전 감속 + 자이로 직진 보정
+# - move_cells()에 자이로 Z축 기반 직진 보정(P 제어) 추가 적용
+# - 출발 시 로봇의 '구동 바퀴 축 중심'을 (0,0) 교차점에 정렬!
+# =========================================================
+import cyberpi
+import mbot2
+import time
+
+# --- 1. 기본 설정 상수 ---
+TITLE       = "== SMART AGV =="
+WHEEL_CM    = 20.4
+CELL_CM     = 30
+KP_TURN     = 0.5       # [2교시 추가] 자이로 회전 P 제어 감속 계수
+KP_STRAIGHT = 1.2       # [직진 보정 추가] 직진 편향 보정 계수 (떨리면 0.8로 낮춤)
+
+cur_x, cur_y = 0, 0     # [2교시 추가] 현재 격자 좌표 (기준점: 구동 바퀴 축 중심)
+heading = 0             # [2교시 추가] 0:동(+x), 1:북(+y), 2:서(-x), 3:남(-y)
+
+def show_status(line1, line2=""):
+    """CyberPi 화면 상태 표시 (index 고정으로 겹침 방지)"""
+    cyberpi.display.show_label(TITLE, 16, 0, 0, index=0)
+    cyberpi.display.show_label(line1, 16, 0, 25, index=1)
+    cyberpi.display.show_label(line2, 16, 0, 50, index=2)
+    cyberpi.display.show_label("POS:(" + str(cur_x) + "," + str(cur_y) + ") MID:STOP", 16, 0, 100, index=4)
+
+def turn_gyro(target_angle):
+    """자이로 P 제어 정밀 회전 (시계 방향 +, 반시계 방향 -)"""
+    cyberpi.reset_rotation('z')
+    time.sleep(0.05)
+
+    while True:
+        if cyberpi.controller.is_press('middle'):
+            mbot2.EM_stop()
+            return False
+
+        current_angle = -cyberpi.get_rotation('z')
+        error = target_angle - current_angle
+
+        if abs(error) <= 1.5:
+            mbot2.EM_stop()
+            break
+
+        speed = max(7, min(35, abs(error) * KP_TURN))
+        if error > 0:
+            mbot2.drive_speed(speed, speed)
+        else:
+            mbot2.drive_speed(-speed, -speed)
+        time.sleep(0.01)
+
+    time.sleep(0.2)
+    return True
+
+def face_direction(target_dir):
+    """목표 방향(0~3)으로 최소 각도 회전"""
+    global heading
+    diff = (target_dir - heading) % 4
+    ok = True
+    if diff == 1:
+        ok = turn_gyro(-90)   # 좌회전 90도
+    elif diff == 2:
+        ok = turn_gyro(180)   # 180도 유턴
+    elif diff == 3:
+        ok = turn_gyro(90)    # 우회전 90도
+
+    if not ok:
+        return False
+    heading = target_dir
+    return True
+
+def move_cells(count):
+    """엔코더 감시 + 자이로 직진 보정 + 도착 직전 감속(20 RPM) 후 좌표 갱신"""
+    global cur_x, cur_y
+    if count <= 0:
+        return True
+
+    target = (count * CELL_CM / WHEEL_CM) * 360.0
+    mbot2.EM_reset_angle("all")
+    cyberpi.reset_rotation('z')     # [직진 보정 추가] 직진 출발 기준 각도 0점 초기화
+    time.sleep(0.05)
+
+    while True:
+        if cyberpi.controller.is_press('middle'):
+            mbot2.EM_stop()
+            return False
+
+        moved_angle = abs(mbot2.EM_get_angle("EM1"))
+        remain = target - moved_angle
+        if remain <= 0:
+            break
+
+        # [2교시 가감속 개선] 도착 직전(120도 ≈ 6.8cm 이내) 20 RPM으로 감속해 오버슈트 방지
+        speed = 20 if remain < 120 else 45
+
+        # [직진 보정 추가] 틀어진 각도만큼 좌우 바퀴 속도 차등 제어
+        angle_err = -cyberpi.get_rotation('z')   # +: 우측(시계) 편향, -: 좌측(반시계) 편향
+        corr = angle_err * KP_STRAIGHT
+        left_spd  = max(0, speed - corr)         # 우측으로 틀어지면 왼쪽 바퀴 감속
+        right_spd = max(0, speed + corr)         # 우측으로 틀어지면 오른쪽 바퀴 가속
+        mbot2.drive_speed(left_spd, -right_spd)  # EM2(우측 모터)는 반전 장착이므로 음수가 전진
+
+        time.sleep(0.01)
+
+    mbot2.EM_stop()
+    time.sleep(0.2)
+
+    if heading == 0:
+        cur_x += count
+    elif heading == 1:
+        cur_y += count
+    elif heading == 2:
+        cur_x -= count
+    elif heading == 3:
+        cur_y -= count
+    return True
+
+def go_to(tx, ty):
+    """현재 좌표에서 목표 좌표(tx, ty)로 X축 -> Y축 순 이동"""
+    dx = tx - cur_x
+    if dx != 0:
+        if not face_direction(0 if dx > 0 else 2): return False
+        if not move_cells(abs(dx)): return False
+
+    dy = ty - cur_y
+    if dy != 0:
+        if not face_direction(1 if dy > 0 else 3): return False
+        if not move_cells(abs(dy)): return False
+
+    return True
+
+# --- 메인 실행부: A 버튼 -> (0,0) -> (2,0) -> (2,1) 격자 이동 ---
+cyberpi.console.clear()
+show_status("2nd: Gyro Str", "Press A -> (2,1)")
+
+while True:
+    if cyberpi.controller.is_press('a'):
+        cur_x, cur_y = 0, 0
+        heading = 0
+        time.sleep(0.3)
+
+        cyberpi.led.on(255, 255, 255)
+        show_status("MOVING...", "GO -> (2,1)")
+        if go_to(2, 1):
+            cyberpi.led.on(0, 255, 0)
+            cyberpi.audio.play_tone(659, 0.2)
+            show_status("ARRIVED (2,1)", "Press A: Again")
+        else:
+            cyberpi.led.on(255, 0, 0)
+            show_status("STOPPED!", "Press A: Again")
+        time.sleep(0.4)
+
+    time.sleep(0.02)`
           }
         ],
         tech: {
@@ -1356,12 +1514,15 @@ while True:
             { icon: "📉", tag: "제어공학", title: "비례 제어(P 제어)와 헌팅(진동) 원인", body: "남은 각도(오차)에 비례해 속도를 줄이는 것이 P 제어입니다. 루프 안에서 <code>show_label()</code>을 매번 그리면 센서 확인이 늦어지고, 최소 속도가 크면 90°를 지나쳐 좌우 진동(헌팅)이 생깁니다." },
             { icon: "🗺️", tag: "방향 · 좌표", title: "0~3 방향값과 go_to(tx, ty) 모듈화", body: "<code>0:동(+x), 1:북(+y), 2:서(-x), 3:남(-y)</code> 직교 좌표계로 방향을 숫자로 관리하면 <code>(target_dir - heading) % 4</code>만으로 좌회전(1)·유턴(2)·우회전(3)을 자동 결정할 수 있습니다. 1교시 <code>move_cells()</code>를 그대로 유지해 중복 타이핑을 없앱니다." },
             { icon: "🐢", tag: "가감속 원리", title: "왜 도착 직전 가감속(remain < 120 → 20 RPM)이 필요할까?", body: "45 RPM(약 15.3 cm/s) 고정 속도로 급정지하면 모터·차체 <strong>관성(Inertia)</strong>과 90° 회전 직후 보조 바퀴(캐스터 볼)의 방향 정렬 영향이 겹쳐 정지선을 지나치는 <strong>오버슈트(Overshoot)</strong>가 발생합니다. 특히 짧은 1칸(30cm) 구간에서 초과 이동이 눈에 띄며, 도착 약 120°(6.8cm) 전부터 <strong>20 RPM</strong>으로 감속하면 운동 에너지(<code>½mv²</code>)가 약 <strong>1/5 수준</strong>으로 줄어 정지선에 정확히 안착합니다." },
-            { icon: "🎯", tag: "좌표 기준점", title: "로봇 격자 좌표의 기준점 = 구동 바퀴 축의 중심!", body: "mBot2가 제자리 회전(<code>turn_gyro</code>)을 할 때 실제 회전 중심(Pivot)은 로봇 앞머리(초음파 센서)가 아니라 <strong>왼쪽(EM1)·오른쪽(EM2) 바퀴를 잇는 선의 정중앙</strong>입니다. 앞머리를 <code>(0,0)</code>에 맞추면 직진 2칸은 맞아 보이지만, 90° 회전 순간 바퀴 축 기준으로 돌면서 기준 위치가 어긋나 다음 1칸 이동이 크게 틀어집니다. 출발·도착 판정 모두 <strong>구동 바퀴 축 중심</strong>을 격자 교차점에 맞추세요!" }
+            { icon: "🎯", tag: "좌표 기준점", title: "로봇 격자 좌표의 기준점 = 구동 바퀴 축의 중심!", body: "mBot2가 제자리 회전(<code>turn_gyro</code>)을 할 때 실제 회전 중심(Pivot)은 로봇 앞머리(초음파 센서)가 아니라 <strong>왼쪽(EM1)·오른쪽(EM2) 바퀴를 잇는 선의 정중앙</strong>입니다. 앞머리를 <code>(0,0)</code>에 맞추면 직진 2칸은 맞아 보이지만, 90° 회전 순간 바퀴 축 기준으로 돌면서 기준 위치가 어긋나 다음 1칸 이동이 크게 틀어집니다. 출발·도착 판정 모두 <strong>구동 바퀴 축 중심</strong>을 격자 교차점에 맞추세요!" },
+            { icon: "🧭", tag: "자이로 직진 보정", title: "왜 직진할 때도 자이로 P 제어가 필요할까?", body: "양쪽 바퀴에 같은 속도(<code>forward(45)</code>)를 줘도 좌우 모터의 미세한 출력 편차, 타이어 마찰 차이, 회전 직후 보조 바퀴(캐스터 볼) 쏠림 때문에 장거리 직진 시 한쪽으로 휘어집니다. 출발 직전 <code>reset_rotation('z')</code>로 0° 기준선을 잡고, 매 루프 틀어진 각도(<code>angle_err = -get_rotation('z')</code>)에 <code>KP_STRAIGHT(1.2)</code>를 곱해 즉시 방향을 바로잡습니다. 주행 중 차체가 좌우로 떨리면 <code>0.8</code>로 낮춰 튜닝하세요." },
+            { icon: "⚙️", tag: "차등 구동", title: "drive_speed(left_spd, -right_spd) 좌우 차등 보정 원리", body: "오른쪽으로 틀어지면(<code>angle_err &gt; 0</code>) 왼쪽 바퀴는 줄이고(<code>speed - corr</code>) 오른쪽 바퀴는 높여(<code>speed + corr</code>) 차체를 왼쪽 0° 기준선으로 되돌립니다. mBot2 우측 모터(EM2)는 좌측과 마주 보고 장착되어 있으므로 전진 시 반드시 <code>-right_spd</code> 음수를 입력하고, <code>max(0, ...)</code>로 바퀴가 역회전하지 않도록 하한을 보호합니다." }
           ],
           formulas: [
             { title: "최소 회전 판단 & 부호 보정 오차", math: "diff = (target_dir − heading) % 4  |  e = θ_target − (−get_rotation('z'))", explain: "diff=1이면 좌90°(-90), 2면 유턴(180), 3이면 우90°(+90)로 회전하며 |e| ≤ 1.5°에서 정지합니다." },
             { title: "속도 제한 비례(P) 제어식", math: "speed = max(7, min(35, |e| × 0.5))", explain: "오차가 클 때는 최대 35 RPM으로 빠르게 돌고, 목표 직전에는 7 RPM까지 감속해 관성 오버슈트를 막습니다." },
-            { title: "직진 도착 직전 감속식 (오버슈트 방지)", math: "speed = 20 if remain < 120° (≈6.8cm) else 45 RPM", explain: "45 RPM → 20 RPM으로 속도를 44% 수준으로 낮추면 관성 운동 에너지가 약 20%로 급감해 짧은 1칸 구간도 정밀 정지합니다." }
+            { title: "직진 도착 직전 감속식 (오버슈트 방지)", math: "speed = 20 if remain < 120° (≈6.8cm) else 45 RPM", explain: "45 RPM → 20 RPM으로 속도를 44% 수준으로 낮추면 관성 운동 에너지가 약 20%로 급감해 짧은 1칸 구간도 정밀 정지합니다." },
+            { title: "자이로 직진 보정 차등 속도식", math: "corr = (−get_rotation('z')) × 1.2  |  L = max(0, v − corr),  R = max(0, v + corr)", explain: "우측 편향(+) 시 왼쪽 바퀴를 감속·오른쪽 바퀴를 가속해 0° 직선 경로를 유지하며, drive_speed(L, −R)로 전진합니다." }
           ],
           calculatorType: "pcontrol"
         },
@@ -1480,11 +1641,12 @@ import mbuild           # [3교시 추가] 초음파 센서 모듈
 import time
 
 # --- 1. 기본 설정 상수 ---
-TITLE     = "== SMART AGV =="
-WHEEL_CM  = 20.4
-CELL_CM   = 30
-KP_TURN   = 0.5
-SAFE_DIST = 15          # [3교시 추가] 장애물 감지 기준 거리 (cm)
+TITLE       = "== SMART AGV =="
+WHEEL_CM    = 20.4
+CELL_CM     = 30
+KP_TURN     = 0.5
+KP_STRAIGHT = 1.2       # 2교시 자이로 직진 보정 계수 (떨리면 0.8)
+SAFE_DIST   = 15        # [3교시 추가] 장애물 감지 기준 거리 (cm)
 
 cur_x, cur_y = 0, 0
 heading = 0
@@ -1548,6 +1710,7 @@ def move_cells(count):
 
     target = (count * CELL_CM / WHEEL_CM) * 360.0
     mbot2.EM_reset_angle("all")
+    cyberpi.reset_rotation('z')     # 자이로 직진 보정 0점 초기화
     time.sleep(0.05)
     blocked = False     # [3교시 추가] 장애물 대기 상태 기억
 
@@ -1578,9 +1741,13 @@ def move_cells(count):
             blocked = False
         # ----------------------------------------------------------------
 
-        # 2교시 가감속 개선 유지: 도착 직전(120도 ≈ 6.8cm 이내) 20 RPM 감속
+        # 2교시 가감속 + 자이로 직진 보정 유지
         speed = 20 if remain < 120 else 45
-        mbot2.forward(speed)
+        angle_err = -cyberpi.get_rotation('z')
+        corr = angle_err * KP_STRAIGHT
+        left_spd  = max(0, speed - corr)
+        right_spd = max(0, speed + corr)
+        mbot2.drive_speed(left_spd, -right_spd)
         time.sleep(0.01)
 
     mbot2.EM_stop()
@@ -1807,13 +1974,13 @@ while True:
           viewBox: "0 0 600 730",
           nodes: [
             { id: "d1", type: "declare", x: 300, y: 40, w: 340, h: 44, label: "SAFE_DIST=15, target 각도 계산, blocked=False", code: "SAFE_DIST = 15\ntarget = (count * CELL_CM / WHEEL_CM) * 360.0\nblocked = False", explain: "장애물 기준 거리(15cm)와 목표 회전각, 장애물 대기 플래그를 초기화합니다." },
-            { id: "d2", type: "process", x: 300, y: 108, w: 260, h: 40, label: "엔코더 각도 0° 초기화", code: "mbot2.EM_reset_angle('all')", explain: "현재 칸 이동의 시작점을 0°로 맞춥니다." },
+            { id: "d2", type: "process", x: 300, y: 108, w: 280, h: 40, label: "엔코더 & 자이로 Z축 0° 초기화", code: "mbot2.EM_reset_angle('all')\ncyberpi.reset_rotation('z')", explain: "현재 칸 이동의 시작 거리와 직진 기준 각도를 0°로 맞춥니다." },
             { id: "d3", type: "loop", x: 300, y: 405, w: 540, h: 495, label: "반복 (while True: 목표 도달까지 0.01초 감시)", code: "while True:", explain: "목표 각도에 도달하거나 조이스틱 중앙(middle) 버튼이 눌릴 때까지 반복합니다." },
             { id: "d4", type: "input", x: 300, y: 210, w: 350, h: 42, label: "EM1 각도(remain) & 초음파(obs_dist) 읽기", code: "remain = target - abs(mbot2.EM_get_angle('EM1'))\nobs_dist = mbuild.ultrasonic2.get(1)", explain: "남은 바퀴 각도와 전방 장애물 거리를 동시에 읽어옵니다." },
             { id: "d5", type: "condition", x: 300, y: 295, w: 240, h: 60, label: "remain <= 0 ?", code: "if remain <= 0:", explain: "목표 회전각에 도달했는지 먼저 확인합니다." },
             { id: "d6", type: "process", x: 115, y: 385, w: 155, h: 42, label: "정지 & 좌표 갱신", code: "mbot2.EM_stop()\n# cur_x, cur_y 갱신", explain: "목표 칸에 도착했으므로 멈추고 현재 격자 좌표를 갱신합니다." },
             { id: "d7", type: "condition", x: 385, y: 392, w: 255, h: 62, label: "0 < obs_dist < 15cm?", code: "if 0 < obs_dist < SAFE_DIST:", explain: "전방 15cm 이내에 장애물이 있는지 판단합니다. (0cm 노이즈 제외)" },
-            { id: "d8", type: "process", x: 165, y: 495, w: 195, h: 42, label: "가감속 직진 (20/45 RPM)", code: "if blocked: blocked = False\nspeed = 20 if remain < 120 else 45\nmbot2.forward(speed)", explain: "앞길이 안전(No)하므로 2교시에서 완성한 가감속(20/45 RPM)으로 계속 직진합니다." },
+            { id: "d8", type: "process", x: 165, y: 495, w: 205, h: 42, label: "자이로 직진 보정 + 가감속", code: "speed = 20 if remain < 120 else 45\ncorr = (-cyberpi.get_rotation('z')) * KP_STRAIGHT\nmbot2.drive_speed(max(0, speed-corr), -max(0, speed+corr))", explain: "앞길이 안전(No)하므로 2교시에서 완성한 가감속(20/45 RPM)과 자이로 직진 보정으로 똑바로 직진합니다." },
             { id: "d9", type: "output", x: 435, y: 495, w: 215, h: 44, label: "정지 · 빨강 LED · 경고음", code: "mbot2.EM_stop()\ncyberpi.led.on(255, 0, 0)\ncyberpi.audio.play_tone(800, 0.15)", explain: "장애물 감지(Yes) 시 즉시 멈추고 시각·청각 경고를 보냅니다." },
             { id: "d10", type: "output", x: 435, y: 565, w: 235, h: 42, label: "OBSTACLE 거리 표시 & blocked=True", code: "show_status('OBSTACLE!', 'Dist: ...')\nblocked = True", explain: "화면에 장애물 거리를 표시하고 대기 상태를 기록합니다." },
             { id: "d11", type: "process", x: 435, y: 622, w: 255, h: 42, label: "0.2초 대기 후 재감지 (엔코더 유지)", code: "time.sleep(0.2)\ncontinue", explain: "엔코더를 리셋하지 않고 다시 루프 처음으로 돌아가 장애물이 치워질 때까지 기다립니다." },
@@ -1973,11 +2140,12 @@ import mbuild
 import time
 
 # --- 1. 기본 설정 상수 ---
-TITLE     = "== SMART AGV =="
-WHEEL_CM  = 20.4
-CELL_CM   = 30
-KP_TURN   = 0.5
-SAFE_DIST = 15
+TITLE       = "== SMART AGV =="
+WHEEL_CM    = 20.4
+CELL_CM     = 30
+KP_TURN     = 0.5
+KP_STRAIGHT = 1.2
+SAFE_DIST   = 15
 
 cur_x, cur_y = 0, 0
 heading  = 0
@@ -2051,6 +2219,7 @@ def move_cells(count):
     seg_start = total_cm            # [4교시 추가] 구간 시작 시점 누적 거리
     loop_count = 0                  # [4교시 추가] HUD 갱신 주기 카운터
     mbot2.EM_reset_angle("all")
+    cyberpi.reset_rotation('z')     # 자이로 직진 보정 0점 초기화
     time.sleep(0.05)
     blocked = False
 
@@ -2079,9 +2248,13 @@ def move_cells(count):
             cyberpi.led.on(255, 255, 255)
             blocked = False
 
-        # 2교시 가감속 유지: 도착 직전(120도 ≈ 6.8cm 이내) 20 RPM 감속 정지!
+        # 2교시 가감속 + 자이로 직진 보정 유지
         speed = 20 if remain < 120 else 45
-        mbot2.forward(speed)
+        angle_err = -cyberpi.get_rotation('z')
+        corr = angle_err * KP_STRAIGHT
+        left_spd  = max(0, speed - corr)
+        right_spd = max(0, speed + corr)
+        mbot2.drive_speed(left_spd, -right_spd)
 
         # [4교시 추가] 정밀 정지 구간 밖에서만 15루프당 1회 HUD 갱신 (지연 차단!)
         loop_count += 1
@@ -2194,8 +2367,8 @@ while True:
             { id: "h4", type: "input", x: 300, y: 225, w: 340, h: 42, label: "EM1(remain · total_cm) & 초음파(obs_dist) 읽기", code: "total_cm = seg_start + (moved_angle/360)*WHEEL_CM\nremain = target - moved_angle", explain: "남은 바퀴 각도와 실시간 누적 거리, 전방 장애물 거리를 갱신합니다." },
             { id: "h5", type: "condition", x: 300, y: 310, w: 245, h: 58, label: "도착 or 장애물 감지?", code: "if remain <= 0: break\nif 0 < obs_dist < SAFE_DIST: EM_stop()", explain: "도착하면 즉시 정지하고, 15cm 이내 장애물 감지 시 정지·경고·show_hud() 대기합니다." },
             { id: "h6", type: "condition", x: 300, y: 408, w: 255, h: 60, label: "remain < 120°? (감속구간 ≈6.8cm)", code: "speed = 20 if remain < 120 else 45\nmbot2.forward(speed)", explain: "목표 120°(약 6.8cm) 이내인지 판단하여 20 RPM / 45 RPM 속도를 결정합니다." },
-            { id: "h7", type: "process", x: 145, y: 505, w: 195, h: 44, label: "20 RPM 저속 정밀 접근", code: "mbot2.forward(20)  # HUD 갱신 생략", explain: "도착 직전(Yes)에는 20 RPM으로 감속하고 화면 갱신을 멈춰 정밀 정지를 수행합니다." },
-            { id: "h8", type: "process", x: 440, y: 505, w: 205, h: 44, label: "45 RPM 정상 주행 & count+1", code: "mbot2.forward(45)\nloop_count += 1", explain: "여유 구간(No)에서는 정상 속도로 주행하며 루프 횟수를 셉니다." },
+            { id: "h7", type: "process", x: 145, y: 505, w: 195, h: 44, label: "20 RPM 직진 보정 접근", code: "mbot2.drive_speed(left_spd, -right_spd)  # 20 RPM, HUD 생략", explain: "도착 직전(Yes)에는 20 RPM 자이로 직진 보정으로 감속하고 화면 갱신을 멈춰 정밀 정지합니다." },
+            { id: "h8", type: "process", x: 440, y: 505, w: 205, h: 44, label: "45 RPM 직진 보정 & count+1", code: "mbot2.drive_speed(left_spd, -right_spd)\nloop_count += 1", explain: "여유 구간(No)에서는 45 RPM 자이로 직진 보정으로 주행하며 루프 횟수를 셉니다." },
             { id: "h9", type: "condition", x: 440, y: 590, w: 215, h: 56, label: "loop_count % 15 == 0?", code: "if remain >= 120 and loop_count % 15 == 0:", explain: "15번 반복될 때마다 딱 1번씩만 하단 HUD를 갱신하도록 주기를 분리합니다." },
             { id: "h10", type: "output", x: 200, y: 600, w: 205, h: 46, label: "하단 HUD 2줄 갱신 (show_hud)", code: "show_hud()  # OBS & DIST & POS", explain: "상단 문구를 유지한 채 약 0.15초 간격으로 하단 2줄만 부드럽게 갱신합니다." },
             { id: "h11", type: "output", x: 300, y: 705, w: 320, h: 48, label: "좌표 갱신 & 최종 D:90 / 180cm 출력", code: "show_hud()\nshow_status('DONE! (180cm)', 'Press A: Again')", explain: "정지 직후 최종 좌표와 누적 거리를 1회 출력하고 A 버튼 재실행 대기 상태로 돌아갑니다." }
@@ -4273,7 +4446,7 @@ while True:
 
     function selectLesson(id) {
       state.lessonId = id;
-      state.variantIdx = (id === 2 ? 2 : id === 3 ? 0 : 1);
+      state.variantIdx = (id === 2 ? 3 : id === 3 ? 0 : 1);
       state.selectedNodeId = null;
       state.stepIdx = 0;
       state.tab = "overview";
@@ -4730,11 +4903,12 @@ import mbuild
 import time
 
 # --- 1. 기본 설정 상수 (1~4교시 동일) ---
-TITLE     = "TRACK 1: ORDER"
-WHEEL_CM  = 20.4
-CELL_CM   = 30
-KP_TURN   = 0.5
-SAFE_DIST = 15
+TITLE       = "TRACK 1: ORDER"
+WHEEL_CM    = 20.4
+CELL_CM     = 30
+KP_TURN     = 0.5
+KP_STRAIGHT = 1.2
+SAFE_DIST   = 15
 
 # [최종미션 추가] 색상별 목적지 좌표 & LED 색상 딕셔너리
 DESTINATIONS = {
@@ -4821,6 +4995,7 @@ def move_cells(count):
     seg_start = total_cm
     loop_count = 0
     mbot2.EM_reset_angle("all")
+    cyberpi.reset_rotation('z')
     time.sleep(0.05)
     blocked = False
 
@@ -4850,7 +5025,11 @@ def move_cells(count):
             blocked = False
 
         speed = 20 if remain < 120 else 45
-        mbot2.forward(speed)
+        angle_err = -cyberpi.get_rotation('z')
+        corr = angle_err * KP_STRAIGHT
+        left_spd  = max(0, speed - corr)
+        right_spd = max(0, speed + corr)
+        mbot2.drive_speed(left_spd, -right_spd)
 
         loop_count += 1
         if remain >= 120 and loop_count % 15 == 0:
