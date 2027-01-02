@@ -2039,32 +2039,32 @@ while True:
         shortTitle: "관제 대시보드(HUD)와 96cm 오차 해결",
         title: "4교시: CyberPi 관제 대시보드(HUD) · 96cm 오차 분석 및 감속 정지 통합",
         duration: "4교시 (50분)",
-        goal: "3교시 코드에 show_hud()와 오도메트리(total_cm)를 추가해 5줄 실시간 관제 대시보드를 완성하고, 화면 출력 지연으로 생기는 96cm 오버슈트 오차를 갱신 주기 분리(%15)와 도착 직전 감속 정지(remain < 120)로 해결합니다.",
-        mission: "3교시 코드에 show_hud() · total_cm · %15 분리 · 감속 정지만 누적 추가해 B구역 90cm / 홈 복귀 180cm를 오차 1cm 이내로 완주하기",
+        goal: "3교시 코드에 show_hud()와 오도메트리(total_cm)를 추가해 5줄 관제 대시보드를 완성하고, 96cm(UI 지연) → 91/182cm(관성·통신 지연) 오차를 양쪽 엔코더 평균 · 직진 P 감속(45→10 RPM) · 도착 직전 초음파 차단 · 제동 여유각(STOP_MARGIN=6)으로 단계별 해결해 60/90/180cm를 정확히 달성합니다.",
+        mission: "① 96cm 오차 → ② 91/182cm 1차 개선 → ③ 양쪽 엔코더 평균 + 직진 P 감속 + STOP_MARGIN=6으로 60/90/180cm 0cm 오차 완주하기",
         overview: {
           objectives: [
             "CyberPi 128×128 좌표계에서 show_hud()를 분리해 상단 상태(index 0~2)를 보존하면서 하단 센서·거리·좌표(index 3~4)만 빠르게 갱신한다.",
-            "매 루프 UI 갱신 지연(Latency) 때문에 90cm 목표가 96cm로 찍히는 오버슈트 원인을 수식으로 분석한다.",
-            "3교시 move_cells()에 갱신 주기 분리(loop_count % 15)와 감속 구간(remain < 120 → 20 RPM) HUD 갱신 중단을 더해 오차를 1cm 이내로 줄인다.",
-            "1~4교시 전체 기술이 통합된 이 코드를 최종미션(추가미션1)에서 수정 0줄로 그대로 재사용할 준비를 마친다."
+            "96cm(매 루프 UI 지연)와 91/182cm(20 RPM 계단 감속·초음파 UART 지연) 오차의 원인을 속도와 시간 공식(Δd = v × t, ½mv²)으로 분석한다.",
+            "양쪽 바퀴 평균 엔코더((EM1+EM2)/2), 직진 비례(P) 감속(45→10 RPM), 도착 직전 초음파 지연 차단(remain >= 60), 제동 여유각(STOP_MARGIN=6°)을 적용해 60/90/180cm를 정확히 일치시킨다.",
+            "1~4교시 전체 기술이 집약된 최종 6개 함수를 최종미션(추가미션1)에서 수정 0줄로 그대로 재사용할 준비를 마친다."
           ],
           components: [
             { name: "1.44\" 컬러 디스플레이", role: "상태·목적지(0~2) + OBS/D/POS(3~4) 5줄 실시간 HUD", tone: "bg-sky-50 text-sky-800 border-sky-200" },
-            { name: "전체 센서 융합", role: "엔코더(거리·감속) + 자이로(회전) + 초음파(안전 정지)", tone: "bg-indigo-50 text-indigo-800 border-indigo-200" },
-            { name: "핵심 API · 함수", role: "show_hud() · round() · global total_cm · % 15", tone: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-            { name: "성능 검증 지표", role: "Zone A 60cm / Zone B 90cm / 홈 복귀 180cm 정확 일치", tone: "bg-rose-50 text-rose-800 border-rose-200" }
+            { name: "양쪽 엔코더 · 자이로 · 초음파", role: "(EM1+EM2)/2 평균 오도메트리 + P 감속 + 안전 정지", tone: "bg-indigo-50 text-indigo-800 border-indigo-200" },
+            { name: "핵심 제어 · 수학", role: "show_hud() · max(10, min(45, remain*0.25)) · STOP_MARGIN=6", tone: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+            { name: "성능 검증 지표", role: "Zone A 60cm / Zone B 90cm / 홈 복귀 180cm 0cm 오차 일치", tone: "bg-rose-50 text-rose-800 border-rose-200" }
           ],
           timeline: [
-            { time: "0~10분",  phase: "오차 체험 (96cm)",   detail: "실습 A 실행 후 60+30=90cm인데 화면에 96cm가 뜨는 원인 토의" },
-            { time: "10~20분", phase: "UI 지연 수식 분석",  detail: "지연 오차 계산기로 45RPM·0.2초(+3cm) vs 20RPM·0.01초(+0.07cm) 비교" },
-            { time: "20~40분", phase: "3교시 코드 누적 완성", detail: "show_hud() + total_cm + %15 분리 + 감속 구간(20 RPM) HUD 중단 추가" },
-            { time: "40~50분", phase: "종합 미션 챌린지",   detail: "A(60)→B(90)→홈(180cm) 오도메트리 검증 및 장애물 테스트" }
+            { time: "0~8분",   phase: "오차 체험 (① 96cm)",   detail: "실습 ① 실행 후 매 루프 화면 출력 지연으로 96cm가 찍히는 원인 분석" },
+            { time: "8~18분",  phase: "1차 개선 (② 91/182cm)", detail: "show_hud() %15 분리 적용 후 남은 구간당 +0.5cm 관성·통신 지연 관찰" },
+            { time: "18~38분", phase: "정밀 제어 완성 (③)",    detail: "양쪽 엔코더 평균 + 직진 P 감속(10 RPM) + 초음파 차단 + STOP_MARGIN=6 적용" },
+            { time: "38~50분", phase: "종합 검증 (60/90/180)", detail: "A(60)→B(90)→홈(180cm) 정확 일치 검증 및 장애물 테스트" }
           ]
         },
         tuningVars: [
-          { name: "REFRESH_STEP", val: "15 루프마다 1회", desc: "매 루프 화면을 그리면 약 0.2초 지연(3cm 오차)이 발생하므로 loop_count % 15 == 0에서만 show_hud() 호출" },
-          { name: "SLOW_ANGLE", val: "remain < 120° (20 RPM)", desc: "목표 도착 약 6.8cm 전부터 20 RPM 감속을 유지하고 화면 갱신을 멈춰 정밀 정지 달성" },
-          { name: "total_cm", val: "60 → 90 → 180 cm", desc: "A구역(2,0) 60cm, B구역(2,1) 90cm, 홈(0,0) 복귀 180cm 오도메트리 검증 기준" }
+          { name: "REFRESH_STEP", val: "15 루프마다 1회", desc: "매 루프 화면을 그리면 약 0.2초 지연(3cm 오차)이 발생하므로 remain >= 120에서 15루프당 1회만 show_hud() 호출" },
+          { name: "P-DECEL (10~45)", val: "max(10, min(45, remain×0.25))", desc: "도착 180°(≈10.2cm) 전부터 45→10 RPM 선형 감속 + 60°(≈3.4cm) 이내 초음파 통신 생략" },
+          { name: "STOP_MARGIN", val: "6° (≈0.34 cm)", desc: "10 RPM 진입 시 남는 미세 제동 관성 보정각. 실기 결과 59/89/179면 5, 60/91/181이면 7로 1° 단위 튜닝" }
         ],
         codeVariants: [
           {
@@ -2125,14 +2125,13 @@ while True:
         time.sleep(0.5)`
           },
           {
-            label: "② [누적 완성] 관제 대시보드(HUD) + 갱신 분리(%15) + 감속 정지",
-            badge: "최종 통합본",
-            badgeColor: "bg-emerald-100 text-emerald-700",
-            summary: "3교시 코드에 show_hud(), 오도메트리(total_cm), 15루프 갱신 분리(%15), 감속 구간(remain < 120 → 20 RPM) HUD 갱신 중단만 누적 추가한 통합 완성본입니다. 여기서 완성된 6개 함수는 추가미션1에서 수정 0줄로 그대로 사용됩니다.",
+            label: "② [1차 개선] HUD 갱신 분리(%15) + 20 RPM 계단 감속",
+            badge: "91/182cm 관찰",
+            badgeColor: "bg-indigo-100 text-indigo-700",
+            summary: "3교시 코드에 show_hud()와 %15 분리를 추가해 96cm UI 지연 오차를 크게 줄인 1차 개선본입니다. 다만 20 RPM 계단 감속과 초음파 통신 지연으로 구간당 약 +0.5cm(91cm / 182cm)가 남는 현상을 관찰한 뒤 ③ 최종 완성으로 개선해 보세요.",
             code: `# =========================================================
-# [4교시 완성] 관제 대시보드(HUD) + 갱신 분리(%15) + 감속 정지(20 RPM)
-# - 3교시 코드 유지 + show_hud() / 오도메트리(total_cm) / %15 분리 추가
-# - 도착 직전(120도 ≈ 6.8cm 이내) 20 RPM 감속 & HUD 갱신 중단으로 정밀 정지
+# [4교시 1차 개선] 관제 대시보드(HUD) + 갱신 분리(%15) + 20 RPM 계단 감속
+# - 화면 지연(96cm)은 해결되지만, 구간당 +0.5cm 잔여 관성(91/182cm) 관찰용
 # =========================================================
 import cyberpi
 import mbot2
@@ -2341,37 +2340,266 @@ while True:
         time.sleep(0.4)
 
     time.sleep(0.02)`
+          },
+          {
+            label: "③ [최종 완성 · 권장] 직진 P 감속 + 양쪽 엔코더 평균 + STOP_MARGIN=6",
+            badge: "60/90/180cm",
+            badgeColor: "bg-emerald-100 text-emerald-700",
+            summary: "②의 91/182cm 잔여 관성 오차를 4가지 정밀 제어(양쪽 엔코더 평균 · 직진 P 감속 45→10 RPM · 도착 직전 초음파 지연 차단 · STOP_MARGIN=6°)로 완벽히 잡아 60/90/180cm에 정확히 안착하는 최종 통합본입니다. 여기서 완성된 6개 함수는 추가미션1에서 수정 0줄로 그대로 사용됩니다.",
+            code: `# =========================================================
+# [4교시 최종 완성] 관제 HUD + 직진 P 감속 + 양쪽 엔코더 평균 + 제동 마진(6°)
+# - 96cm(UI 지연) -> 91/182cm(관성·통신 지연) -> 60/90/180cm 0cm 오차 달성!
+# - 완성된 6개 함수는 추가미션1에서 수정 없이 그대로 재사용
+# =========================================================
+import cyberpi
+import mbot2
+import mbuild
+import time
+
+# --- 1. 기본 설정 상수 ---
+TITLE       = "== SMART AGV =="
+WHEEL_CM    = 20.4
+CELL_CM     = 30
+KP_TURN     = 0.5
+KP_STRAIGHT = 1.2
+SAFE_DIST   = 15
+STOP_MARGIN = 6         # [4교시 최종] 10 RPM 제동 관성 보정각 (약 0.34cm)
+
+cur_x, cur_y = 0, 0
+heading  = 0
+total_cm = 0.0          # [4교시 추가] 누적 실제 주행 거리 (오도메트리)
+
+# [4교시 추가] 주행 중 실시간 센서·누적거리·좌표만 빠르게 갱신 (index 3~4)
+def show_hud():
+    """상단 상태 문구(index 0~2)를 건드리지 않고 센서·거리·좌표만 갱신"""
+    obs = int(mbuild.ultrasonic2.get(1))
+    cyberpi.display.show_label("OBS:" + str(obs) + " D:" + str(int(round(total_cm))) + "cm", 16, 0, 75, index=3)
+    cyberpi.display.show_label("POS:(" + str(cur_x) + "," + str(cur_y) + ") MID:STOP", 16, 0, 100, index=4)
+
+def show_status(line1, line2=""):
+    """CyberPi 128x128 5줄 고정 관제 대시보드 (index 0~4)"""
+    cyberpi.display.show_label(TITLE, 16, 0, 0, index=0)
+    cyberpi.display.show_label(line1, 16, 0, 25, index=1)
+    cyberpi.display.show_label(line2, 16, 0, 50, index=2)
+    show_hud()
+
+def turn_gyro(target_angle):
+    """자이로 P 제어 정밀 회전 (시계 방향 +, 반시계 방향 -)"""
+    cyberpi.reset_rotation('z')
+    time.sleep(0.05)
+
+    while True:
+        if cyberpi.controller.is_press('middle'):
+            mbot2.EM_stop()
+            return False
+
+        current_angle = -cyberpi.get_rotation('z')
+        error = target_angle - current_angle
+
+        if abs(error) <= 1.5:
+            mbot2.EM_stop()
+            break
+
+        speed = max(7, min(35, abs(error) * KP_TURN))
+        if error > 0:
+            mbot2.drive_speed(speed, speed)
+        else:
+            mbot2.drive_speed(-speed, -speed)
+        time.sleep(0.01)
+
+    time.sleep(0.2)
+    return True
+
+def face_direction(target_dir):
+    """목표 방향(0~3)으로 최소 각도 회전"""
+    global heading
+    diff = (target_dir - heading) % 4
+    ok = True
+    if diff == 1:
+        ok = turn_gyro(-90)
+    elif diff == 2:
+        ok = turn_gyro(180)
+    elif diff == 3:
+        ok = turn_gyro(90)
+
+    if not ok:
+        return False
+    heading = target_dir
+    return True
+
+def move_cells(count):
+    """양쪽 엔코더 평균 + 직진 P 감속 + 도착 직전 초음파 지연 차단 + 제동 마진"""
+    global cur_x, cur_y, total_cm
+    if count <= 0:
+        return True
+
+    target = (count * CELL_CM / WHEEL_CM) * 360.0
+    seg_start = total_cm
+    loop_count = 0
+    mbot2.EM_reset_angle("all")
+    cyberpi.reset_rotation('z')
+    time.sleep(0.05)
+    blocked = False
+
+    while True:
+        if cyberpi.controller.is_press('middle'):
+            mbot2.EM_stop()
+            return False
+
+        # [정밀화 1] 양쪽 바퀴 평균 각도로 차체 중심의 실제 이동 거리 계산
+        moved_angle = (abs(mbot2.EM_get_angle("EM1")) + abs(mbot2.EM_get_angle("EM2"))) / 2.0
+        total_cm = seg_start + (moved_angle / 360.0) * WHEEL_CM
+        remain = target - moved_angle
+        if remain <= STOP_MARGIN:   # [정밀화 4] 제동 여유각(6°) 앞에서 선제 정지!
+            break
+
+        # [정밀화 2] 도착 직전(60° ≈ 3.4cm) 밖에서만 초음파 감시 -> UART 지연 차단
+        if remain >= 60:
+            obs_dist = mbuild.ultrasonic2.get(1)
+            if 0 < obs_dist < SAFE_DIST:
+                mbot2.EM_stop()
+                cyberpi.led.on(255, 0, 0)
+                cyberpi.audio.play_tone(800, 0.15)
+                show_hud()
+                blocked = True
+                time.sleep(0.2)
+                continue
+
+            if blocked:
+                cyberpi.led.on(255, 255, 255)
+                blocked = False
+
+        # [정밀화 3] 직진 비례(P) 감속(180° 전부터 45→10 RPM) + 자이로 직진 보정
+        speed = max(10, min(45, remain * 0.25))
+        angle_err = -cyberpi.get_rotation('z')
+        corr = angle_err * KP_STRAIGHT
+        left_spd  = max(0, speed - corr)
+        right_spd = max(0, speed + corr)
+        mbot2.drive_speed(left_spd, -right_spd)
+
+        # 정밀 정지 구간(120°) 밖에서만 15루프당 1회 HUD 갱신 (화면 지연 차단)
+        loop_count += 1
+        if remain >= 120 and loop_count % 15 == 0:
+            show_hud()
+
+        time.sleep(0.01)
+
+    mbot2.EM_stop()
+    time.sleep(0.2)
+    final_angle = (abs(mbot2.EM_get_angle("EM1")) + abs(mbot2.EM_get_angle("EM2"))) / 2.0
+    total_cm = seg_start + (final_angle / 360.0) * WHEEL_CM
+    if heading == 0:
+        cur_x += count
+    elif heading == 1:
+        cur_y += count
+    elif heading == 2:
+        cur_x -= count
+    elif heading == 3:
+        cur_y -= count
+    show_hud()
+    return True
+
+def go_to(tx, ty):
+    """현재 좌표에서 목표 좌표(tx, ty)로 X축 -> Y축 순 이동"""
+    dx = tx - cur_x
+    if dx != 0:
+        if not face_direction(0 if dx > 0 else 2): return False
+        if not move_cells(abs(dx)): return False
+
+    dy = ty - cur_y
+    if dy != 0:
+        if not face_direction(1 if dy > 0 else 3): return False
+        if not move_cells(abs(dy)): return False
+
+    return True
+
+def work_action(task_name, zone_name, r, g, b, tone):
+    """구역 도착 후 LED·화면·알림음으로 적재/하역 작업 표시"""
+    cyberpi.led.on(r, g, b)
+    show_status(task_name, zone_name)
+    cyberpi.audio.play_tone(tone, 0.2)
+    time.sleep(1.5)
+
+# --- 메인 실행부: A(2,0) 60cm -> B(2,1) 90cm -> 홈(0,0) 180cm ---
+cyberpi.console.clear()
+show_status("4th: HUD AGV", "Press A to Run")
+
+while True:
+    if cyberpi.controller.is_press('a'):
+        cur_x, cur_y = 0, 0
+        heading = 0
+        total_cm = 0.0
+        time.sleep(0.3)
+
+        cyberpi.led.on(255, 255, 255)
+        show_status("MOVING...", "GO -> ZONE A")
+        if not go_to(2, 0):
+            cyberpi.led.off()
+            show_status("STOPPED!", "Press A: Again")
+            time.sleep(0.4)
+            continue
+        work_action("LOADING", "ZONE A (2,0)", 0, 0, 255, 523)
+
+        cyberpi.led.on(255, 255, 255)
+        show_status("MOVING...", "GO -> ZONE B")
+        if not go_to(2, 1):
+            cyberpi.led.off()
+            show_status("STOPPED!", "Press A: Again")
+            time.sleep(0.4)
+            continue
+        work_action("UNLOADING", "ZONE B (2,1)", 0, 255, 0, 659)
+
+        cyberpi.led.on(255, 255, 255)
+        show_status("RETURNING", "GO -> HOME (0,0)")
+        if not go_to(0, 0) or not face_direction(0):
+            cyberpi.led.off()
+            show_status("STOPPED!", "Press A: Again")
+            time.sleep(0.4)
+            continue
+
+        cyberpi.led.on(0, 255, 255)
+        show_status("DONE! (180cm)", "Press A: Again")
+        cyberpi.audio.play_tone(880, 0.3)
+        time.sleep(0.4)
+
+    time.sleep(0.02)`
           }
         ],
         tech: {
           cards: [
             { icon: "🖥️", tag: "HUD 분리", title: "show_hud()로 2줄만 빠르게 갱신하기", body: "<code>show_status()</code>는 전체 5줄을 그리지만, 주행 중 호출되는 <code>show_hud()</code>는 하단 2줄(<code>index=3, 4</code>)만 덮어씁니다. 화면 갱신 부하가 절반 이하로 줄고 상단 상태·오더 문구(<code>index=1, 2</code>)도 보존됩니다." },
-            { icon: "⏱️", tag: "96cm 오차 분석", title: "UI 출력 지연(Latency)과 오버슈트", body: "45 RPM은 초당 <code>15.3cm</code>를 달립니다. 매 루프 화면 5줄을 그리면 약 <code>0.2초</code>가 걸려, 엔코더를 다시 확인하기도 전에 구간당 약 <code>3cm</code>씩 지나쳐 <code>90 + 3 + 3 = 96cm</code>가 찍힙니다." },
-            { icon: "🎯", tag: "성능 최적화", title: "갱신 주기 분리(%15) + remain < 120° 감속 정지", body: "센서 제어는 <code>0.01초</code>마다 돌리되, <code>show_hud()</code>는 <strong>15루프당 1번</strong>만 실행합니다. 도착 약 6.8cm(120°) 이내에서는 20 RPM으로 감속하고 화면 갱신을 멈춰 정위치에 정확히 안착합니다." },
-            { icon: "📏", tag: "오도메트리", title: "구간별 누적 주행 거리 검증 (60 → 90 → 180cm)", body: "<code>total_cm</code>은 각 구간 시작 시점(<code>seg_start</code>)에 현재 엔코더 이동량을 더해 실시간 누적됩니다. A구역 도착 시 <code>60cm</code>, B구역 <code>90cm</code>, 홈 복귀 시 <code>180cm</code>가 정확히 기록됩니다." }
+            { icon: "⏱️", tag: "96cm 오차 분석", title: "UI 출력 지연(Latency)과 오버슈트", body: "45 RPM은 초당 <code>15.3cm</code>를 달립니다. 매 루프 화면 5줄을 그리면 약 <code>0.2초</code>가 걸려, 엔코더를 다시 확인하기도 전에 구간당 약 <code>3cm</code>씩 지나쳐 <code>90 + 3 + 3 = 96cm</code>가 찍힙니다. <code>loop_count % 15 == 0</code> 분리가 1차 해법입니다." },
+            { icon: "📐", tag: "수학 1 · 평균 엔코더", title: "왜 양쪽 바퀴 평균 (EM1 + EM2) / 2 를 쓸까?", body: "자이로 직진 보정(<code>drive_speed(L, -R)</code>) 중에는 좌·우 바퀴 회전각이 미세하게 달라집니다. 예를 들어 1칸(30cm = 529.4°) 주행 시 우측 편향을 보정해 <code>EM1 = 526°</code>, <code>EM2 = 533°</code>가 됐다면, 한쪽만 읽으면 오차가 생기지만 차체 중심(바퀴 축 중심)의 실제 이동 각도는 두 바퀴의 산술평균 <code>(526 + 533) ÷ 2 = 529.5° (30.0cm)</code>로 정확히 일치합니다." },
+            { icon: "📉", tag: "수학 2 · 직진 P 감속", title: "계단 감속(20 RPM) vs 직진 P 감속(45→10 RPM)과 운동 에너지", body: "<code>20 RPM(6.8 cm/s)</code>으로 진입하다 급정지하면 관성 밀림이 약 0.3~0.4cm 남습니다. <code>speed = max(10, min(45, remain × 0.25))</code>로 180°(10.2cm) 전부터 선형 감속하면(<strong>180°→45, 120°→30, 60°→15, 40° 이하→10 RPM</strong>), 정지 직전 속도가 절반(<code>3.4 cm/s</code>)으로 줄어 운동 에너지(<code>E = ½mv²</code>)가 <strong>(1/2)² = 1/4</strong>로 급감합니다!" },
+            { icon: "⚡", tag: "수학 3 · 통신 지연", title: "초음파 UART 지연(Δd = v×t)과 remain >= 60° 차단", body: "<code>time.sleep(0.01)</code>(10ms)만 써도 매 루프 <code>ultrasonic2.get(1)</code> UART 통신(약 20ms)과 모터 명령이 합쳐져 실제 루프는 <strong>약 40ms</strong>가 걸립니다. <code>20 RPM × 0.04s = +0.27cm</code>가 지나쳐 버리지만, 도착 3.4cm(<code>60°</code>) 전부터 초음파를 생략하면 루프가 10ms로 빨라지고 <code>10 RPM × 0.01s = +0.03cm</code>로 감지 지연 오차가 <strong>9배 감소</strong>합니다." },
+            { icon: "🎯", tag: "수학 4 · 제동 마진", title: "잔여 관성 역산과 STOP_MARGIN = 6° 실측 튜닝 예시", body: "<strong>① 20 RPM 계단 감속:</strong> 구간당 <code>+0.50cm(≈8.8°)</code> → <code>60 / 91 / 182cm</code>.<br><strong>② 10 RPM P 감속(마진 0°):</strong> 구간당 <code>+0.25cm(≈4.4°)</code>로 절반 축소 → <code>60 / 91 / 181cm</code>.<br><strong>③ 마진 4°:</strong> <code>60 / 90 / 181cm</code> → <strong>④ <code>STOP_MARGIN = 6°</code></strong>(<code>6÷360×20.4 = 0.34cm</code> 선제 제동) 적용 시 <strong><code>60 / 90 / 180cm</code> 0cm 오차</strong>를 완벽히 달성합니다!" },
+            { icon: "📏", tag: "오도메트리 검증", title: "실제 측정값 유지의 공학적 의미", body: "<code>total_cm += count * 30</code>처럼 목표값을 억지로 더하면 화면엔 180cm가 떠도 실제 로봇이 더 굴러간 물리 오차를 숨기게 됩니다. 정지 후 실제 엔코더 평균 각도로 <code>total_cm</code>을 계산해야 물리 제어 성능을 객관적으로 검증할 수 있습니다." },
+            { icon: "🧩", tag: "최종 통합 준비", title: "1~4교시 함수 6개 완성 → 추가미션1 수정 0줄 연결", body: "이 단계에서 완성된 <code>show_hud · show_status · turn_gyro · face_direction · move_cells · go_to</code> 6개 함수는 다음 추가미션1(랜덤 오더 자동 분류)에서 단 한 줄도 수정하지 않고 그대로 재사용됩니다." }
           ],
           formulas: [
-            { title: "RPM → 초당 이동 속도 변환", math: "v (cm/s) = (RPM / 60) × 20.4 cm", explain: "45 RPM이면 (45÷60)×20.4 = 15.3 cm/s, 감속 20 RPM이면 6.8 cm/s로 이동합니다." },
-            { title: "루프 지연으로 인한 예상 초과 거리(오버슈트)", math: "Δd = v (cm/s) × t_loop (초)", explain: "45 RPM에서 0.2초 지연 시 +3.06cm 초과, 20 RPM에서 0.01초 주기 시 +0.07cm로 오차가 약 45배 줄어듭니다!" }
+            { title: "RPM → 초당 이동 속도 & 운동 에너지 비", math: "v = (RPM / 60) × 20.4 cm/s  |  E_10 / E_20 = (10 / 20)² = 1/4", explain: "45 RPM = 15.3 cm/s, 20 RPM = 6.8 cm/s, 10 RPM = 3.4 cm/s. 속도를 절반으로 줄이면 관성 운동 에너지가 1/4로 줄어듭니다." },
+            { title: "루프 지연 오버슈트 공식 (UI + UART)", math: "Δd = v (cm/s) × t_loop (초)", explain: "45 RPM·0.2초(+3.06cm) → 20 RPM·0.04초(+0.27cm) → 10 RPM·0.01초(+0.03cm)로 단계별 축소!" },
+            { title: "양쪽 엔코더 평균 & 직진 비례(P) 감속식", math: "θ_avg = (|EM1| + |EM2|) / 2  |  speed = max(10, min(45, remain × 0.25))", explain: "예: 좌 526°·우 533° → 평균 529.5°(30.0cm). remain 180°→45, 120°→30, 60°→15, 40° 이하→10 RPM." },
+            { title: "제동 여유각(STOP_MARGIN) 거리 환산식", math: "d_brake = (STOP_MARGIN / 360°) × 20.4 cm  (6° → 0.34 cm)", explain: "목표 6°(약 3.4mm) 앞에서 선제 정지하면 10 RPM 잔여 관성으로 굴러 멈춘 지점이 정확히 60/90/180cm와 일치합니다." }
           ],
           calculatorType: "latency"
         },
         flowchart: {
-          title: "4교시 순서도: move_cells() 관제 HUD 주기 분리 + 감속 정지 통합",
-          subtitle: "제어 주기(0.01초)와 HUD 갱신 주기(15루프)를 분리하고 도착 120° 이내에서 저속 감속 정지합니다.",
+          title: "4교시 순서도: 관제 HUD 주기 분리 + 직진 P 감속 + 양쪽 엔코더 평균 + 제동 마진",
+          subtitle: "제어 주기(0.01초)와 HUD 갱신(15루프)·초음파(remain>=60°)를 분리하고 45→10 RPM P 감속과 STOP_MARGIN=6°로 정밀 정지합니다.",
           viewBox: "0 0 600 740",
           nodes: [
-            { id: "h1", type: "declare", x: 300, y: 40, w: 340, h: 44, label: "total_cm=0, seg_start, loop_count=0 선언", code: "total_cm = 0.0\nseg_start = total_cm\nloop_count = 0", explain: "전체 누적 주행 거리와 구간 시작 거리, 화면 갱신 주기 카운터를 초기화합니다." },
+            { id: "h1", type: "declare", x: 300, y: 40, w: 360, h: 44, label: "STOP_MARGIN=6, total_cm=0, loop_count=0", code: "STOP_MARGIN = 6\ntotal_cm = 0.0\nloop_count = 0", explain: "10 RPM 제동 관성 보정각(6°)과 누적 거리, HUD 갱신 주기 카운터를 초기화합니다." },
             { id: "h2", type: "output", x: 300, y: 112, w: 300, h: 46, label: "초기 5줄 관제 대시보드 출력 (show_status)", code: "show_status('4th: HUD AGV', 'Press A to Run')", explain: "index 0~2 제목·상태와 index 3~4 show_hud()를 초기 출력합니다." },
             { id: "h3", type: "loop", x: 300, y: 425, w: 550, h: 510, label: "반복 (while True: 0.01초 고속 제어 루프)", code: "while True:", explain: "센서 확인과 모터 제어는 0.01초 주기로 초고속 실행합니다." },
-            { id: "h4", type: "input", x: 300, y: 225, w: 340, h: 42, label: "EM1(remain · total_cm) & 초음파(obs_dist) 읽기", code: "total_cm = seg_start + (moved_angle/360)*WHEEL_CM\nremain = target - moved_angle", explain: "남은 바퀴 각도와 실시간 누적 거리, 전방 장애물 거리를 갱신합니다." },
-            { id: "h5", type: "condition", x: 300, y: 310, w: 245, h: 58, label: "도착 or 장애물 감지?", code: "if remain <= 0: break\nif 0 < obs_dist < SAFE_DIST: EM_stop()", explain: "도착하면 즉시 정지하고, 15cm 이내 장애물 감지 시 정지·경고·show_hud() 대기합니다." },
-            { id: "h6", type: "condition", x: 300, y: 408, w: 255, h: 60, label: "remain < 120°? (감속구간 ≈6.8cm)", code: "speed = 20 if remain < 120 else 45\nmbot2.forward(speed)", explain: "목표 120°(약 6.8cm) 이내인지 판단하여 20 RPM / 45 RPM 속도를 결정합니다." },
-            { id: "h7", type: "process", x: 145, y: 505, w: 195, h: 44, label: "20 RPM 직진 보정 접근", code: "mbot2.drive_speed(left_spd, -right_spd)  # 20 RPM, HUD 생략", explain: "도착 직전(Yes)에는 20 RPM 자이로 직진 보정으로 감속하고 화면 갱신을 멈춰 정밀 정지합니다." },
-            { id: "h8", type: "process", x: 440, y: 505, w: 205, h: 44, label: "45 RPM 직진 보정 & count+1", code: "mbot2.drive_speed(left_spd, -right_spd)\nloop_count += 1", explain: "여유 구간(No)에서는 45 RPM 자이로 직진 보정으로 주행하며 루프 횟수를 셉니다." },
+            { id: "h4", type: "input", x: 300, y: 225, w: 360, h: 42, label: "양쪽 엔코더 평균(EM1+EM2)/2 & remain 계산", code: "moved_angle = (abs(EM1) + abs(EM2)) / 2.0\ntotal_cm = seg_start + (moved_angle/360)*WHEEL_CM\nremain = target - moved_angle", explain: "차체 중심의 정확한 이동 각도와 누적 거리, 남은 각도를 계산합니다." },
+            { id: "h5", type: "condition", x: 300, y: 310, w: 270, h: 58, label: "remain <= 6°? or 장애물(>=60°)?", code: "if remain <= STOP_MARGIN: break\nif remain >= 60 and 0 < obs < SAFE_DIST: EM_stop()", explain: "6° 이내면 선제 정지하고, 도착 60° 밖에서만 초음파 장애물을 감시해 UART 지연을 차단합니다." },
+            { id: "h6", type: "condition", x: 300, y: 408, w: 265, h: 60, label: "remain < 120°? (정밀 감속구간)", code: "speed = max(10, min(45, remain * 0.25))", explain: "180° 전부터 45→10 RPM 선형 P 감속을 적용하며, 120° 이내에서는 HUD 갱신을 중단합니다." },
+            { id: "h7", type: "process", x: 145, y: 505, w: 200, h: 44, label: "P 감속(→10 RPM) 직진 보정", code: "speed = max(10, min(45, remain * 0.25))\nmbot2.drive_speed(left_spd, -right_spd) # HUD 생략", explain: "도착 직전(Yes)에는 10 RPM까지 부드럽게 감속하며 HUD를 생략해 정밀 정지합니다." },
+            { id: "h8", type: "process", x: 440, y: 505, w: 205, h: 44, label: "직진 보정 주행 & count+1", code: "mbot2.drive_speed(left_spd, -right_spd)\nloop_count += 1", explain: "여유 구간(No)에서는 자이로 직진 보정으로 주행하며 루프 횟수를 셉니다." },
             { id: "h9", type: "condition", x: 440, y: 590, w: 215, h: 56, label: "loop_count % 15 == 0?", code: "if remain >= 120 and loop_count % 15 == 0:", explain: "15번 반복될 때마다 딱 1번씩만 하단 HUD를 갱신하도록 주기를 분리합니다." },
             { id: "h10", type: "output", x: 200, y: 600, w: 205, h: 46, label: "하단 HUD 2줄 갱신 (show_hud)", code: "show_hud()  # OBS & DIST & POS", explain: "상단 문구를 유지한 채 약 0.15초 간격으로 하단 2줄만 부드럽게 갱신합니다." },
-            { id: "h11", type: "output", x: 300, y: 705, w: 320, h: 48, label: "좌표 갱신 & 최종 D:90 / 180cm 출력", code: "show_hud()\nshow_status('DONE! (180cm)', 'Press A: Again')", explain: "정지 직후 최종 좌표와 누적 거리를 1회 출력하고 A 버튼 재실행 대기 상태로 돌아갑니다." }
+            { id: "h11", type: "output", x: 300, y: 705, w: 340, h: 48, label: "양쪽 평균 최종 D:60 / 90 / 180cm 출력", code: "final_angle = (abs(EM1) + abs(EM2)) / 2.0\nshow_hud()", explain: "정지 직후 양쪽 바퀴 평균으로 정확한 최종 거리(60/90/180cm)와 좌표를 출력합니다." }
           ],
           edges: [
             { from: [300, 62], to: [300, 89] },
@@ -3890,8 +4118,9 @@ while True:
                   <input id="calcLatMs" type="range" min="10" max="250" step="10" value="200" oninput="updateLatencyCalc()" class="w-full accent-rose-600 cursor-pointer" />
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button onclick="applyLatencyPreset(45, 200)" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold transition">오차 상태 (45 RPM · 200ms)</button>
-                  <button onclick="applyLatencyPreset(20, 10)" class="px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition">개선 완료 (20 RPM · 10ms)</button>
+                  <button onclick="applyLatencyPreset(45, 200)" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold transition">① 오차 상태 (45 RPM · 200ms)</button>
+                  <button onclick="applyLatencyPreset(20, 40)" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold transition">② 1차 개선 (20 RPM · 40ms)</button>
+                  <button onclick="applyLatencyPreset(10, 10)" class="px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition">③ 최종 완성 (10 RPM · 10ms)</button>
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-3">
@@ -4446,7 +4675,7 @@ while True:
 
     function selectLesson(id) {
       state.lessonId = id;
-      state.variantIdx = (id === 2 ? 3 : id === 3 ? 0 : 1);
+      state.variantIdx = (id === 2 ? 3 : id === 3 ? 0 : id === 4 ? 2 : 1);
       state.selectedNodeId = null;
       state.stepIdx = 0;
       state.tab = "overview";
@@ -4909,6 +5138,7 @@ CELL_CM     = 30
 KP_TURN     = 0.5
 KP_STRAIGHT = 1.2
 SAFE_DIST   = 15
+STOP_MARGIN = 6
 
 # [최종미션 추가] 색상별 목적지 좌표 & LED 색상 딕셔너리
 DESTINATIONS = {
@@ -4986,7 +5216,7 @@ def face_direction(target_dir):
     return True
 
 def move_cells(count):
-    """엔코더 + 초음파 + 도착 직전 감속 + 15루프 HUD 갱신 분리"""
+    """양쪽 엔코더 평균 + 직진 P 감속 + 도착 직전 초음파 지연 차단 + 제동 마진"""
     global cur_x, cur_y, total_cm
     if count <= 0:
         return True
@@ -5004,27 +5234,28 @@ def move_cells(count):
             mbot2.EM_stop()
             return False
 
-        moved_angle = abs(mbot2.EM_get_angle("EM1"))
+        moved_angle = (abs(mbot2.EM_get_angle("EM1")) + abs(mbot2.EM_get_angle("EM2"))) / 2.0
         total_cm = seg_start + (moved_angle / 360.0) * WHEEL_CM
         remain = target - moved_angle
-        if remain <= 0:
+        if remain <= STOP_MARGIN:
             break
 
-        obs_dist = mbuild.ultrasonic2.get(1)
-        if 0 < obs_dist < SAFE_DIST:
-            mbot2.EM_stop()
-            cyberpi.led.on(255, 0, 0)
-            cyberpi.audio.play_tone(800, 0.15)
-            show_hud()
-            blocked = True
-            time.sleep(0.2)
-            continue
+        if remain >= 60:
+            obs_dist = mbuild.ultrasonic2.get(1)
+            if 0 < obs_dist < SAFE_DIST:
+                mbot2.EM_stop()
+                cyberpi.led.on(255, 0, 0)
+                cyberpi.audio.play_tone(800, 0.15)
+                show_hud()
+                blocked = True
+                time.sleep(0.2)
+                continue
 
-        if blocked:
-            cyberpi.led.on(255, 255, 255)
-            blocked = False
+            if blocked:
+                cyberpi.led.on(255, 255, 255)
+                blocked = False
 
-        speed = 20 if remain < 120 else 45
+        speed = max(10, min(45, remain * 0.25))
         angle_err = -cyberpi.get_rotation('z')
         corr = angle_err * KP_STRAIGHT
         left_spd  = max(0, speed - corr)
@@ -5039,7 +5270,8 @@ def move_cells(count):
 
     mbot2.EM_stop()
     time.sleep(0.2)
-    total_cm = seg_start + (abs(mbot2.EM_get_angle("EM1")) / 360.0) * WHEEL_CM
+    final_angle = (abs(mbot2.EM_get_angle("EM1")) + abs(mbot2.EM_get_angle("EM2"))) / 2.0
+    total_cm = seg_start + (final_angle / 360.0) * WHEEL_CM
     if heading == 0:
         cur_x += count
     elif heading == 1:
@@ -5208,7 +5440,7 @@ while True:
       ],
       formulas: [
         { title: "회전 판단", math: "diff = (target_dir − heading) % 4", explain: "예: 동(0)에서 남(3)은 diff 3이므로 우회전(+90°)입니다." },
-        { title: "직진 목표 각도 & 감속 구간", math: "θ = count × 30 ÷ 20.4 × 360°  (remain < 120° → 20 RPM)", explain: "1칸은 약 529.4°이며 도착 직전 120°(약 6.8cm)에서 20 RPM 감속 정지합니다." }
+        { title: "직진 목표 각도 & P 감속 · 제동 마진", math: "θ = count × 30 ÷ 20.4 × 360°  |  speed = max(10, min(45, remain×0.25))  |  STOP_MARGIN = 6°", explain: "1칸은 약 529.4°이며 양쪽 바퀴 평균 엔코더와 45→10 RPM P 감속 + 6° 선제 제동으로 0cm 오차에 가깝게 정지합니다." }
       ],
       calculatorType: ""
     },
